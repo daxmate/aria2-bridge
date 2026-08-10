@@ -11,6 +11,17 @@
 let isSelfRedirect = false;
 
 // ========================================
+// 自动下载拦截（v2.0.0 起停用）
+//
+// 2.0.0 起默认不拦截任何下载：点击/JS 触发的下载交给浏览器原生完成，
+// 需要走 aria2 的任务通过右键菜单“发送到 aria2”手动发送。
+// 以下 onCreated 兜底代码完整保留（把 AUTO_INTERCEPT_ENABLED 改为 true
+// 即恢复），为后续“批量下载”功能（如课件音频一键下载）预留复用。
+// processDownload 不在门控内：夸克网盘批量下载仍走它。
+// ========================================
+const AUTO_INTERCEPT_ENABLED = false;
+
+// ========================================
 // 一次性签名 token（JWT 形状）检测
 // ========================================
 
@@ -79,27 +90,30 @@ function hasSignedUrlToken(url, referrer) {
 /**
  * 通过 content script（同源环境）获取下载 URL 的响应头。
  * 绕过 service worker fetch 的 CORS 限制，自动携带页面 Cookies。
+ * 仅 onCreated 兜底使用（v2.0.0 起停用）。
  */
-async function fetchDownloadHeadersFromTab(url, referrer) {
-  if (!referrer) return {};
-  try {
-    const origin = new URL(url).origin;
-    // 查找与 referrer 同源的标签页
-    const tabs = await chrome.tabs.query({ url: origin + "/*" });
-    for (const tab of tabs) {
-      try {
-        const result = await chrome.tabs.sendMessage(tab.id, {
-          action: "fetchDownloadHeaders",
-          url,
-        });
-        if (result && result.contentType) return result;
-      } catch {
-        // 该标签页可能未加载 content script，继续下一个
+if (AUTO_INTERCEPT_ENABLED) {
+  async function fetchDownloadHeadersFromTab(url, referrer) {
+    if (!referrer) return {};
+    try {
+      const origin = new URL(url).origin;
+      // 查找与 referrer 同源的标签页
+      const tabs = await chrome.tabs.query({ url: origin + "/*" });
+      for (const tab of tabs) {
+        try {
+          const result = await chrome.tabs.sendMessage(tab.id, {
+            action: "fetchDownloadHeaders",
+            url,
+          });
+          if (result && result.contentType) return result;
+        } catch {
+          // 该标签页可能未加载 content script，继续下一个
+        }
       }
-    }
-  } catch {}
-  return {};
-}
+    } catch {}
+    return {};
+  }
+} // AUTO_INTERCEPT_ENABLED（fetchDownloadHeadersFromTab）
 
 async function processDownload(url, referer, out) {
   if (!config.enabled) return;
@@ -147,133 +161,135 @@ async function processDownload(url, referer, out) {
 // content script)
 // ========================================
 
-chrome.downloads.onCreated.addListener(async (downloadItem) => {
-  // Guard: skip our own fallback downloads
-  if (isSelfRedirect) return;
+if (AUTO_INTERCEPT_ENABLED) {
+  chrome.downloads.onCreated.addListener(async (downloadItem) => {
+    // Guard: skip our own fallback downloads
+    if (isSelfRedirect) return;
 
-  if (!config.enabled) return;
-  const url = downloadItem.url;
-  if (!url) return;
+    if (!config.enabled) return;
+    const url = downloadItem.url;
+    if (!url) return;
 
-  if (!url.startsWith("http://") && !url.startsWith("https://")) return;
-  if (shouldBypass(url)) return;
-  if (downloadItem.fileSize > 0 && downloadItem.fileSize < 100) return;
-  if (downloadItem.byExtensionId) return;
+    if (!url.startsWith("http://") && !url.startsWith("https://")) return;
+    if (shouldBypass(url)) return;
+    if (downloadItem.fileSize > 0 && downloadItem.fileSize < 100) return;
+    if (downloadItem.byExtensionId) return;
 
-  // ════════════════════════════════════════════════════════════════
-  // 先检查、后取消（2026-08-06 结构性修复）
-  //
-  // 旧逻辑：先 cancel 浏览器下载，再做去重/黑名单/队列检查。一旦检查
-  // 命中就静默 return —— 下载已被取消，既没进 aria2 也没恢复浏览器
-  // 下载，用户点击“消失”（如 ankiweb 第二次点击、黑名单命中等）。
-  //
-  // 新逻辑：所有检查前置。任何 skip 都不取消浏览器下载，让它原生
-  // 完成 —— 用户点击永不落空（要么 aria2、要么浏览器）。
-  // ════════════════════════════════════════════════════════════════
+    // ════════════════════════════════════════════════════════════════
+    // 先检查、后取消（2026-08-06 结构性修复）
+    //
+    // 旧逻辑：先 cancel 浏览器下载，再做去重/黑名单/队列检查。一旦检查
+    // 命中就静默 return —— 下载已被取消，既没进 aria2 也没恢复浏览器
+    // 下载，用户点击“消失”（如 ankiweb 第二次点击、黑名单命中等）。
+    //
+    // 新逻辑：所有检查前置。任何 skip 都不取消浏览器下载，让它原生
+    // 完成 —— 用户点击永不落空（要么 aria2、要么浏览器）。
+    // ════════════════════════════════════════════════════════════════
 
-  // 签名 URL（JWT 一次性 token / OSS 签名直链）：
-  // 浏览器请求发出时 token 已被消耗 / CDN 按请求特征返回不同内容（如
-  // jiaoyanyun 对 aria2 请求返回损坏的旧缓存文件），转发 aria2 不可靠
-  // → 不拦截，浏览器原生下载。
-  if (config.skipTokenDownloads && hasSignedUrlToken(url, downloadItem.referrer)) {
-    console.log(`[Aria2 Bridge] Skip signed URL (browser download): ${url}`);
-    return;
-  }
+    // 签名 URL（JWT 一次性 token / OSS 签名直链）：
+    // 浏览器请求发出时 token 已被消耗 / CDN 按请求特征返回不同内容（如
+    // jiaoyanyun 对 aria2 请求返回损坏的旧缓存文件），转发 aria2 不可靠
+    // → 不拦截，浏览器原生下载。
+    if (config.skipTokenDownloads && hasSignedUrlToken(url, downloadItem.referrer)) {
+      console.log(`[Aria2 Bridge] Skip signed URL (browser download): ${url}`);
+      return;
+    }
 
-  // 去重：同一 URL 在短时间内（30s）不重复转发
-  if (isRecentlyForwarded(url)) {
-    console.log(`[Aria2 Bridge] Skip duplicate forward (browser download): ${url}`);
-    return;
-  }
+    // 去重：同一 URL 在短时间内（30s）不重复转发
+    if (isRecentlyForwarded(url)) {
+      console.log(`[Aria2 Bridge] Skip duplicate forward (browser download): ${url}`);
+      return;
+    }
 
-  // 用户已删除过的任务：不自动重新添加（只有用户主动点击才放行）
-  // 双重检查：本地记忆（轮询同步）+ 实时查询 aria2（堵住同步窗口期）
-  if (isRemovedUrl(url) || (await isRemovedInAria2(url))) {
-    console.log(`[Aria2 Bridge] Skip removed task re-add (browser download): ${url}`);
-    return;
-  }
+    // 用户已删除过的任务：不自动重新添加（只有用户主动点击才放行）
+    // 双重检查：本地记忆（轮询同步）+ 实时查询 aria2（堵住同步窗口期）
+    if (isRemovedUrl(url) || (await isRemovedInAria2(url))) {
+      console.log(`[Aria2 Bridge] Skip removed task re-add (browser download): ${url}`);
+      return;
+    }
 
-  // 队列查重：同 URL 任务已在 aria2（active/waiting/paused）→ 不重复添加
-  if (await isAlreadyInQueue(url)) {
-    console.log(`[Aria2 Bridge] Skip: already in aria2 queue (browser download): ${url}`);
-    return;
-  }
+    // 队列查重：同 URL 任务已在 aria2（active/waiting/paused）→ 不重复添加
+    if (await isAlreadyInQueue(url)) {
+      console.log(`[Aria2 Bridge] Skip: already in aria2 queue (browser download): ${url}`);
+      return;
+    }
 
-  // 所有检查通过 → 此时才取消浏览器下载并转发 aria2
-  try {
-    await new Promise((resolve, reject) => {
-      chrome.downloads.cancel(downloadItem.id, () => {
-        if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message));
-        else resolve();
+    // 所有检查通过 → 此时才取消浏览器下载并转发 aria2
+    try {
+      await new Promise((resolve, reject) => {
+        chrome.downloads.cancel(downloadItem.id, () => {
+          if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message));
+          else resolve();
+        });
       });
-    });
-  } catch {
-    return; // 下载已完成/无法取消 → 保持浏览器下载
-  }
+    } catch {
+      return; // 下载已完成/无法取消 → 保持浏览器下载
+    }
 
-  // 清除浏览器下载记录，避免被取消的下载项残留在列表里
-  // （否则删除 aria2 任务后，页面重试/用户重试会再次触发 onCreated → 任务“复活”)
-  try {
-    await chrome.downloads.erase(downloadItem.id);
-  } catch {
-    // erase 失败不影响主流程（例如状态不允许清除），忽略即可
-  }
+    // 清除浏览器下载记录，避免被取消的下载项残留在列表里
+    // （否则删除 aria2 任务后，页面重试/用户重试会再次触发 onCreated → 任务“复活”)
+    try {
+      await chrome.downloads.erase(downloadItem.id);
+    } catch {
+      // erase 失败不影响主流程（例如状态不允许清除），忽略即可
+    }
 
-  try {
-    const options = {};
-    let filename = extractFilename(url, downloadItem.filename, downloadItem.mime);
+    try {
+      const options = {};
+      let filename = extractFilename(url, downloadItem.filename, downloadItem.mime);
 
-    // 如果提取到的文件名没有扩展名，尝试 HEAD 请求获取服务端文件名
-    // 常见于 SPA 下载（税务发票等），URL 无后缀且浏览器 MIME 字段可能为空
-    // 如果文件名没有扩展名，通过 content script（同源环境）获取响应头
-    // 绕过 CORS 限制，且自动携带页面 Cookies → 能正确拿到 Content-Disposition
-    if (!filename || !filename.includes(".")) {
-      const headers = await fetchDownloadHeadersFromTab(url, downloadItem.referrer);
-      if (headers.contentDisposition) {
-        const d = headers.contentDisposition;
-        // 优先取 filename*=UTF-8''xxx（RFC 5987），再取 filename="xxx"
-        const starMatch = d.match(/filename\*\s*=\s*(?:UTF-8|ISO-8859-1)''([^;]+)/i);
-        const plainMatch =
-          d.match(/filename\s*=\s*"([^"]+)"/i) || d.match(/filename\s*=\s*([^;]+)/i);
-        const cdName = starMatch
-          ? decodeURIComponent(starMatch[1])
-          : plainMatch
-            ? plainMatch[1].trim()
-            : null;
-        if (cdName) {
-          filename = cdName;
+      // 如果提取到的文件名没有扩展名，尝试 HEAD 请求获取服务端文件名
+      // 常见于 SPA 下载（税务发票等），URL 无后缀且浏览器 MIME 字段可能为空
+      // 如果文件名没有扩展名，通过 content script（同源环境）获取响应头
+      // 绕过 CORS 限制，且自动携带页面 Cookies → 能正确拿到 Content-Disposition
+      if (!filename || !filename.includes(".")) {
+        const headers = await fetchDownloadHeadersFromTab(url, downloadItem.referrer);
+        if (headers.contentDisposition) {
+          const d = headers.contentDisposition;
+          // 优先取 filename*=UTF-8''xxx（RFC 5987），再取 filename="xxx"
+          const starMatch = d.match(/filename\*\s*=\s*(?:UTF-8|ISO-8859-1)''([^;]+)/i);
+          const plainMatch =
+            d.match(/filename\s*=\s*"([^"]+)"/i) || d.match(/filename\s*=\s*([^;]+)/i);
+          const cdName = starMatch
+            ? decodeURIComponent(starMatch[1])
+            : plainMatch
+              ? plainMatch[1].trim()
+              : null;
+          if (cdName) {
+            filename = cdName;
+          }
+        }
+        // Content-Disposition 没有文件名 → 从 Content-Type 补扩展名
+        if (filename && !filename.includes(".")) {
+          const ext = guessExtFromMime(headers.contentType);
+          if (ext) filename += ext;
         }
       }
-      // Content-Disposition 没有文件名 → 从 Content-Type 补扩展名
-      if (filename && !filename.includes(".")) {
-        const ext = guessExtFromMime(headers.contentType);
-        if (ext) filename += ext;
+
+      if (filename) options.out = filename;
+      if (downloadItem.referrer) options.referer = downloadItem.referrer;
+
+      const gid = await aria2AddUri(url, options);
+      // 跟踪该任务：下载完成/失败时发系统通知
+      trackDownload(gid, filename, url);
+      markForwarded(url);
+      flashBadge("✓", "#4caf50");
+      console.log(`[Aria2 Bridge] Download → aria2: ${url}`);
+    } catch (err) {
+      // aria2 down — restart browser download
+      console.warn("[Aria2 Bridge] aria2 unreachable, restarting browser download:", err.message);
+      isSelfRedirect = true;
+      try {
+        await chrome.downloads.download({
+          url,
+          filename: downloadItem.filename || undefined,
+        });
+      } finally {
+        isSelfRedirect = false;
       }
     }
-
-    if (filename) options.out = filename;
-    if (downloadItem.referrer) options.referer = downloadItem.referrer;
-
-    const gid = await aria2AddUri(url, options);
-    // 跟踪该任务：下载完成/失败时发系统通知
-    trackDownload(gid, filename, url);
-    markForwarded(url);
-    flashBadge("✓", "#4caf50");
-    console.log(`[Aria2 Bridge] Download → aria2: ${url}`);
-  } catch (err) {
-    // aria2 down — restart browser download
-    console.warn("[Aria2 Bridge] aria2 unreachable, restarting browser download:", err.message);
-    isSelfRedirect = true;
-    try {
-      await chrome.downloads.download({
-        url,
-        filename: downloadItem.filename || undefined,
-      });
-    } finally {
-      isSelfRedirect = false;
-    }
-  }
-});
+  });
+} // AUTO_INTERCEPT_ENABLED（onCreated 兜底）
 
 // ========================================
 // 队列查重：同 URL 任务已在 aria2（active/waiting/paused）→ true

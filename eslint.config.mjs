@@ -88,6 +88,8 @@ export default [
         fetchDownloadHeadersFromTab: "readonly",
         processDownload: "readonly",
         cleanupStaleDownloads: "readonly", // lib/intercept.js
+        isAlreadyInQueue: "readonly", // lib/intercept.js（context-menu 右键发送查重）
+        sendLinkToAria2: "readonly", // lib/context-menu.js（右键发送核心，测试可调）
         MENU_ID_SEND: "readonly",
         MENU_ID_OPEN: "readonly",
         MENU_ID_HF_DOWNLOAD: "readonly",
@@ -223,6 +225,8 @@ export default [
         shouldSkipHfFile: "readonly",
         fetchHfFileList: "readonly",
         aria2AddUri: "readonly",
+        sendLinkToAria2: "readonly", // context-menu.js 右键发送（测试 evaluate 调用）
+        isAlreadyInQueue: "readonly", // intercept.js 队列查重
         loadConfig: "readonly",
         trackDownload: "readonly",
         untrackDownload: "readonly",

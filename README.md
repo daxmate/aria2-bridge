@@ -1,44 +1,36 @@
 # ⚡ Aria2 Bridge
 
-轻量 Chrome 扩展，自动拦截浏览器下载并转发到本地 [aria2](https://aria2.github.io/) RPC，让你享受 aria2 的多线程加速。
+轻量 Chrome 扩展：默认不拦截任何下载，需要走 aria2 时在下载链接上右键 →「用 Aria2 下载」一键发送到本地 [aria2](https://aria2.github.io/) RPC，享受 aria2 的多线程加速。
 
 ## 功能
 
-- **自动拦截下载** — 开启后浏览器中的文件下载自动交给 aria2 处理，不占浏览器带宽
-- **点击永不落空** — 兜底拦截遵循“先检查、后取消”：去重、已删除任务黑名单、队列查重、一次性 token 等任何检查命中时都不取消浏览器下载——你的下载要么进 aria2、要么由浏览器原生完成，永远不会“什么都没发生”
-- **签名 URL 自动放行** — 下载 URL 带一次性签名 token（如 ankiweb 的 `?t=eyJ...`）、阿里云 OSS 签名直链（`OSSAccessKeyId`/`Signature`），或来自已知签名直链站点（内置 `jiaoyanyun.com` / `speiyou.com` 域名，按 URL/Referrer 判断）时，直接走浏览器原生下载：此类签名 URL 在浏览器请求时即被消耗，或 CDN 会按请求特征返回不同内容（实测 aria2 下载拿到过损坏文件），可在设置页关闭
-- **磁力 / BT 下载** — 点击磁力链接（magnet:）自动转发给 aria2（原生支持，含 .torrent 种子文件）；可在设置页关闭，留给本地 BT 客户端
-- **右键发送** — 在链接、图片、视频上右键 →「用 Aria2 下载」一键发送
+- **右键发送到 aria2（唯一下载入口）** — 在链接、图片、视频、音频上右键 →「用 Aria2 下载」，一键把任务交给 aria2；**默认不拦截任何下载**，浏览器原生下载行为完全不受影响（需要 aria2 的才手动发送，简单直接）
+- **磁力 / BT 下载** — 磁力链接（magnet:）右键发送给 aria2（原生支持，含 .torrent 种子文件）
+- **发送队列查重** — 同一 URL 任务已在 aria2 队列时不重复添加，弹通知提示
 - **Hugging Face 一键下载** — 在 Hugging Face 模型页面右键 →「📥 下载该模型所有文件到 Aria2」，自动获取完整文件树并批量发送
 - **夸克网盘一键下载** — 在夸克网盘（pan.quark.cn）勾选文件后右键 →「📥 发送选中文件到 Aria2」，自动提取选中文件的下载直链并批量推送到 aria2
-- **智能回退** — aria2 不可用时自动回退到浏览器原生下载，不丢文件
-- **域名白名单** — 配置不拦截的域名，某些站点仍走浏览器下载
-- **工具栏直达 AriaNg** — 点击扩展图标直接打开 AriaNg 管理面板，Badge 显示当前状态
-- **弹窗通知** — 发送成功/失败时弹出系统通知
-- **下载完成通知** — 转发到 aria2 的长任务下载完成或失败时发送系统通知（点击通知直达 AriaNg），可在设置页关闭
-- **点击反馈** — 拦截下载时在点击位置弹出 Toast（绿色=已发送到 Aria2，橙色=已回退），工具栏 Badge 同步闪烁
+- **工具栏直达 AriaNg** — 点击扩展图标直接打开 AriaNg 管理面板
+- **弹窗通知** — 发送成功 / 失败 / 已在队列时弹出系统通知，Badge 同步反馈
+- **下载完成通知** — 发送到 aria2 的长任务下载完成或失败时发送系统通知（点击通知直达 AriaNg），可在设置页关闭
 - **RPC 密钥支持** — 支持 `--rpc-secret` 认证，连接有密码保护的 aria2
 - **Cookie/UA 透传** — 自动携带浏览器 Cookie 和 User-Agent，登录态下载无压力
-- **可配文件类型** — 自定义 Content Script 拦截的文件扩展名列表
+
+> v2.0.0 起不再自动拦截下载（此前自动拦截引发过一次性 token 下载失败、签名直链 CDN 返回损坏文件、点击落空、任务自动复活等一系列问题）。拦截代码完整保留在仓库中（`AUTO_INTERCEPT_ENABLED`），为后续批量下载功能预留。
 
 ## 工作原理
 
 ```
-┌─────────────────┐  Intercept  ┌──────────────────┐  JSON-RPC   ┌─────────┐
-│     Browser     │ ──────────→ │ Service Worker   │ ──────────→ │  Aria2  │
-│ (Click / JS)    │             │ (+Cookie / UA)   │             │ (Local) │
-│                 │ ←─ Fallback │                  │             │         │
-└─────────────────┘             └──────────────────┘             └─────────┘
+┌─────────────────┐  Right-click  ┌──────────────────┐  JSON-RPC   ┌─────────┐
+│     Browser     │ ────────────→ │ Service Worker   │ ──────────→ │  Aria2  │
+│ (右键菜单发送)   │               │ (查重 + Cookie/UA) │             │ (Local) │
+└─────────────────┘               └──────────────────┘             └─────────┘
 ```
 
-拦截分两层：
+右键「用 Aria2 下载」时，Service Worker 会：
 
-1. **Content Script** — 监听页面点击，匹配 `<a download>` 和可下载文件扩展名，阻止导航到空白页
-2. **Service Worker** — 通过 `chrome.downloads.onCreated` 兜住 JS 触发的程序化下载
-
-**特殊处理：签名 URL（JWT token / OSS 直链 / 已知站点）** — 部分网站的下载 URL 带一次性签名 token（如 ankiweb 的 `?t=eyJ...`）、阿里云 OSS 签名直链（`OSSAccessKeyId`/`Signature`），或属于内置签名直链站点（`jiaoyanyun.com` / `speiyou.com`，按 URL 或 Referrer 域名判断——这些站点的下载 URL 形态多样，不一定带签名参数）。浏览器发起请求时 token 即被消耗，或 CDN 会按请求特征（UA/Referer/Cookie）返回不同内容（实测 jiaoyanyun 的 CDN 对 aria2 请求返回过损坏的旧缓存文件，也出现过浏览器下载被取消、aria2 却拿不到文件的“点击落空”）。这类下载直接放行，由浏览器原生完成。
-
-**兜底原则：先检查、后取消** — 所有去重/黑名单/队列检查都在取消浏览器下载之前完成，任何跳过都不取消下载（详见上方“点击永不落空”）。
+1. 校验协议（仅 http/https/magnet）
+2. 队列查重（同 URL 任务已在 aria2 → 提示，不重复添加）
+3. 发送到 aria2（自动携带请求头部，见下表）
 
 发送下载时自动携带以下 HTTP 头部：
 
@@ -103,13 +95,9 @@ aria2c --conf-path=/path/to/aria2.conf
 |------|------|
 | **Aria2 RPC 地址** | aria2 JSON-RPC 接口地址，默认 `http://localhost:6800/jsonrpc` |
 | **RPC 密钥** | `--rpc-secret=xxx` 中设置的密码，仅填密码本身（扩展自动加 `token:` 前缀）。留空表示无密码 |
-| **默认下载目录** | 扩展不提供此设置项。请在 aria2 配置文件或启动参数中设置 `dir`（见下方注意事项） |
-| **不拦截的域名** | 每行一个，匹配的域名走浏览器原生下载 |
-| **跳过签名 URL 下载** | 开启后，URL 带一次性签名 token（如 ankiweb `?t=eyJ...`）、阿里云 OSS 签名直链（`OSSAccessKeyId`/`Signature`），或命中内置签名直链站点（`jiaoyanyun.com` / `speiyou.com`，按 URL/Referrer 域名判断）的下载不转发 aria2，直接浏览器原生下载。默认开启 |
-| **拦截磁力链接** | 开启后点击磁力链接（magnet:）转发给 aria2；关闭则交给本地 BT 客户端。默认开启 |
-| **下载完成通知** | 转发到 aria2 的任务下载完成/失败时发送系统通知（点击直达 AriaNg）。默认开启 |
-| **拦截的文件类型** | 每行一个扩展名，Content Script 拦截这些扩展名的链接点击。留空使用默认列表 |
-| **启用自动拦截** | 下载拦截总开关 |
+| **下载完成通知** | 发送到 aria2 的任务下载完成/失败时发送系统通知（点击直达 AriaNg）。默认开启 |
+
+> v2.0.0 起不再提供拦截相关设置（不拦截域名 / 拦截后缀 / 拦截磁力 / 启用自动拦截 / 跳过签名 URL 下载均已移除）——默认不拦截，需要 aria2 的任务右键发送即可。
 
 设置页还提供了「测试连接」按钮和「恢复默认」按钮。
 
@@ -146,9 +134,9 @@ aria2-bridge/
 │   │   ├── rpc.js            # aria2 JSON-RPC 通信、文件名提取
 │   │   ├── removed.js        # 去重与已删除任务记忆
 │   │   ├── hf.js             # Hugging Face 一键下载
-│   │   ├── intercept.js      # 下载拦截（onCreated 兜底）
+│   │   ├── intercept.js      # 下载拦截（onCreated 兜底，v2.0.0 停用、代码保留）
 │   │   └── context-menu.js   # 右键菜单与 AriaNg 入口
-│   ├── content.js            # Content Script — 页面点击拦截、HF 模型 ID 提取
+│   ├── content.js            # Content Script — HF/夸克支持（点击拦截 v2.0.0 停用、代码保留）
 │   ├── options.html          # 设置页
 │   ├── options.js            # 设置页逻辑
 │   ├── _locales/             # 多语言资源
@@ -191,7 +179,7 @@ aria2-bridge/
 
 | 权限 | 用途 |
 |------|------|
-| `downloads` | 拦截和取消浏览器下载 |
+| `downloads` | 清理历史残留的取消下载记录（v2.0.0 起不再拦截/取消浏览器下载） |
 | `contextMenus` | 添加右键菜单 |
 | `storage` | 持久化设置 |
 | `notifications` | 发送成功/失败/下载完成通知 |
@@ -203,12 +191,10 @@ aria2-bridge/
 
 - aria2 默认不开启 RPC，需要在启动时加 `--enable-rpc` 参数
 - 如果设置了 `--rpc-secret`，必须在扩展设置页填写对应的密钥（仅填密码本身，扩展自动加 `token:` 前缀）
-- 如果 aria2 未运行，下载会自动回退到浏览器原生下载
+- 如果 aria2 未运行，右键发送会弹出失败通知（浏览器原生下载不受影响——本来就不拦截）
 - `cookies` 权限仅用于读取当前访问站点的 Cookie 并转发给 aria2，不会被记录或上传
-- Content Script 只拦截左键（及中键 `<a download>`），不影响右键菜单和快捷键
-- 带一次性签名 token、OSS 签名直链或命中内置签名直链站点（如 ankiweb、jiaoyanyun 的 jiaoyanyun.com/speiyou.com 域名）的下载直接走浏览器原生下载，不会进入 aria2——此类签名 URL 在浏览器请求时即被消耗，或 CDN 会按请求特征返回不同内容（实测 aria2 拿到过损坏文件，也出现过点击落空误判失败）。如确需转发，可在设置页关闭「跳过签名 URL 下载」
-- 兜底拦截命中去重/黑名单/队列查重时保留浏览器原生下载，不会静默丢弃（点击永不落空）
-- 拦截下载时会在点击位置弹出 Toast 提示，同时工具栏 Badge 会短暂闪烁
+- 右键发送仅处理 http/https/magnet 链接；blob:/data: 等浏览器内部 URL 不会出现在发送流程
+- 同一 URL 已在 aria2 队列时右键发送会提示「任务已在队列」，不会重复添加
 - Hugging Face 下载会跳过 `.gitattributes`、`README.md` 等元数据文件，只下载模型文件
 - 批量下载时工具栏 Badge 会显示文件总数，完成后闪烁 ✓
 
@@ -235,10 +221,11 @@ npm run format:check # Prettier 检查
 
 ### 覆盖的功能点
 
-- **点击拦截**：左键/中键/Cmd+点击、无后缀链接、hash 链接、自定义 downloadExts、Toast 反馈
+- **默认不拦截**：点击 .zip / 磁力 / SPA 挂起下载均为浏览器原生下载，无 Toast、无 RPC 转发
 - **RPC 转发**：JSON-RPC 请求格式、`rpc-secret`（token: 前缀）、UA/Referer/Cookie 透传、文件名提取
-- **回退**：aria2 不可用（error/500）时自动回退浏览器原生下载（点击拦截 + onCreated 两条路径）
-- **onCreated 兜底**：JS 触发下载取消并转发、30s 去重、已删除任务防复活（本地记忆 + tellStopped 实时查询）、SPA 场景 Content-Disposition 中文文件名、一次性 token（JWT 形状）跳过、去重/黑名单/队列命中时保留浏览器下载
+- **右键发送失败**：aria2 不可用（error/500）→ 失败通知；blob: 等非法协议 → 静默忽略
+- **右键发送查重**：同 URL 已在 aria2 队列 → 不重复添加 + 提示
+- **onCreated 停用**：JS 触发下载一律浏览器原生（不取消不转发）；纯函数保留（hasSignedUrlToken / cleanupStaleDownloads）
 - **右键菜单**：菜单创建、语言切换实时更新标题
 - **Hugging Face**：文件树获取、元数据过滤、URL 编码、失败处理
 - **下载完成通知**：转发任务跟踪（storage.session 持久化）、tellStatus 轮询（complete/error/removed）、24h 超时清理、开关关闭不轮询、点击通知打开 AriaNg

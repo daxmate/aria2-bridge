@@ -8,6 +8,59 @@ const MENU_ID_OPEN = "aria2-bridge-open-ariang";
 const MENU_ID_HF_DOWNLOAD = "aria2-bridge-hf-download";
 const MENU_ID_QUARK_DOWNLOAD = "aria2-bridge-quark-download";
 
+// 右键菜单可发送到 aria2 的协议（blob:/data:/javascript: 等 aria2 无法处理）
+const SENDABLE_PROTOCOLS = ["http:", "https:", "magnet:"];
+
+// ========================================
+// 右键“发送到 aria2”核心逻辑（v2.0.0 起唯一下载入口）
+//
+// 2.0.0 起默认不拦截任何下载，右键菜单是发送任务到 aria2 的唯一切入点：
+//   - 只处理 http/https/magnet，其他协议（blob:/data: 等）静默忽略
+//   - 队列查重：同 URL 任务已在 aria2（active/waiting/paused）→ 提示，不重复添加
+//   - 发送成功/失败/已存在均通过系统通知 + Badge 反馈
+// ========================================
+async function sendLinkToAria2(url, referer) {
+  // 协议过滤：aria2 无法处理的 URL 直接忽略
+  let protocol;
+  try {
+    protocol = new URL(url).protocol;
+  } catch {
+    return; // 非法 URL
+  }
+  if (!SENDABLE_PROTOCOLS.includes(protocol)) {
+    console.log(`[Aria2 Bridge] Right-click send skipped (unsupported protocol): ${url}`);
+    return;
+  }
+
+  // 队列查重：同 URL 任务已在 aria2 → 不重复添加，提示用户
+  if (await isAlreadyInQueue(url)) {
+    console.log(`[Aria2 Bridge] Right-click send skipped (already in queue): ${url}`);
+    flashBadge("·", "#9e9e9e");
+    showNotification(Aria2I18n.t("notifSentTitle"), Aria2I18n.t("notifAlreadyInQueue"));
+    return;
+  }
+
+  const options = {};
+  if (referer) options.referer = referer;
+
+  // 从 URL 提取文件名（磁力链无文件名 → 不设 out，交给 aria2 默认命名）
+  const filename = extractFilename(url);
+  if (filename) options.out = filename;
+
+  try {
+    const gid = await aria2AddUri(url, options);
+    const label = url.split("/").pop() || url;
+    // 跟踪该任务：下载完成/失败时发系统通知
+    trackDownload(gid, label, url);
+    showNotification(Aria2I18n.t("notifSentTitle"), label);
+    flashBadge("✓", "#4caf50");
+    setTimeout(() => chrome.notifications.clear(gid), 3000);
+  } catch (err) {
+    showNotification(Aria2I18n.t("notifFailTitle"), err.message);
+    flashBadge("✗", "#f44336");
+  }
+}
+
 chrome.runtime.onInstalled.addListener(async () => {
   // 等待 i18n 初始化完成，确保菜单使用正确的语言
   await _i18nReady;
@@ -186,27 +239,11 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     return;
   }
 
-  // Menu: Send to aria2
+  // Menu: Send to aria2（v2.0.0 起唯一下载入口）
   const url = info.linkUrl || info.srcUrl;
   if (!url) return;
-
-  const options = {};
-  if (tab?.url) options.referer = tab.url;
-  else if (info.pageUrl) options.referer = info.pageUrl;
-
-  const filename = extractFilename(url);
-  if (filename) options.out = filename;
-
-  try {
-    const gid = await aria2AddUri(url, options);
-    const label = url.split("/").pop() || url;
-    // 跟踪该任务：下载完成/失败时发系统通知
-    trackDownload(gid, label, url);
-    showNotification(Aria2I18n.t("notifSentTitle"), label);
-    flashBadge("✓", "#4caf50");
-    setTimeout(() => chrome.notifications.clear(gid), 3000);
-  } catch (err) {
-    showNotification(Aria2I18n.t("notifFailTitle"), err.message);
-    flashBadge("✗", "#f44336");
-  }
+  const referer = (tab && tab.url) || info.pageUrl || "";
+  sendLinkToAria2(url, referer).catch((err) =>
+    console.warn("[Aria2 Bridge] Right-click send error:", err.message)
+  );
 });

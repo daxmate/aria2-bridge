@@ -85,11 +85,6 @@ async function loadSettings() {
   const data = await chrome.storage.sync.get(DEFAULT_CONFIG);
   $("rpcUrl").value = data.rpcUrl || "";
   $("rpcSecret").value = data.rpcSecret || "";
-  $("bypassDomains").value = (data.bypassDomains || []).join("\n");
-  $("downloadExts").value = (data.downloadExts || []).join("\n");
-  $("enabled").checked = data.enabled;
-  $("interceptMagnet").checked = data.interceptMagnet;
-  $("skipTokenDownloads").checked = data.skipTokenDownloads;
   $("notifyDownloadComplete").checked = data.notifyDownloadComplete;
   $("localeSelect").value = data.locale || "auto";
 }
@@ -99,24 +94,6 @@ async function saveSettings() {
   const updates = {
     rpcUrl: $("rpcUrl").value.trim() || "http://localhost:6800/jsonrpc",
     rpcSecret: $("rpcSecret").value,
-    bypassDomains: $("bypassDomains")
-      .value.split("\n")
-      .map(function (s) {
-        return s.trim();
-      })
-      .filter(Boolean),
-    downloadExts: $("downloadExts")
-      .value.split("\n")
-      .map(function (s) {
-        return s.trim().toLowerCase();
-      })
-      .filter(Boolean)
-      .map(function (s) {
-        return s.startsWith(".") ? s : "." + s;
-      }),
-    enabled: $("enabled").checked,
-    interceptMagnet: $("interceptMagnet").checked,
-    skipTokenDownloads: $("skipTokenDownloads").checked,
     notifyDownloadComplete: $("notifyDownloadComplete").checked,
     locale: $("localeSelect").value,
   };
@@ -146,11 +123,6 @@ document.addEventListener("DOMContentLoaded", async function () {
   // 自动保存其余字段
   $("rpcUrl").addEventListener("change", saveSettings);
   $("rpcSecret").addEventListener("change", saveSettings);
-  $("bypassDomains").addEventListener("change", saveSettings);
-  $("downloadExts").addEventListener("change", saveSettings);
-  $("enabled").addEventListener("change", saveSettings);
-  $("interceptMagnet").addEventListener("change", saveSettings);
-  $("skipTokenDownloads").addEventListener("change", saveSettings);
   $("notifyDownloadComplete").addEventListener("change", saveSettings);
 
   // About：版本号 + 连点彩蛋（🐘）

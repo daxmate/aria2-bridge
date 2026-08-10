@@ -1,67 +1,35 @@
 {
-  "extName": {
-    "message": "Aria2 Bridge",
-    "description": "扩展名称"
+  "extDefaultTitle": {
+    "message": "Aria2 Bridge\n点击打开 AriaNg 管理面板",
+    "description": "工具栏图标提示"
   },
   "extDescription": {
     "message": "轻量 aria2 下载拦截插件。自动拦截浏览器下载并转发到本地 aria2 RPC，提供右键菜单快捷发送及 HuggingFace 批量下载。",
     "description": "扩展描述，显示在 Chrome 扩展管理页面"
   },
-  "extDefaultTitle": {
-    "message": "Aria2 Bridge\n点击打开 AriaNg 管理面板",
-    "description": "工具栏图标提示"
-  },
-  "menuSend": {
-    "message": "用 Aria2 下载",
-    "description": "右键菜单项：发送链接到 aria2"
-  },
-  "menuOpenAriaNg": {
-    "message": "打开 AriaNg 管理面板",
-    "description": "右键菜单项：打开 AriaNg 管理面板"
+  "extName": {
+    "message": "Aria2 Bridge",
+    "description": "扩展名称"
   },
   "menuHfDownload": {
     "message": "下载该模型所有文件到 Aria2",
     "description": "右键菜单项：从 HuggingFace 模型页面批量下载"
   },
-  "toastSent": {
-    "message": "已发送到 Aria2",
-    "description": "Toast 提示：已发送到 aria2"
+  "menuOpenAriaNg": {
+    "message": "打开 AriaNg 管理面板",
+    "description": "右键菜单项：打开 AriaNg 管理面板"
   },
-  "toastFallback": {
-    "message": "已回退到浏览器",
-    "description": "Toast 提示：aria2 不可用，回退到浏览器下载"
+  "menuQuarkDownload": {
+    "message": "发送选中文件到 Aria2",
+    "description": "右键菜单项：夸克网盘页面发送选中文件"
   },
-  "notifHfModelIdFail": {
-    "message": "无法识别模型 ID，请确认页面已完全加载",
-    "description": "通知：HF 模型 ID 提取失败"
+  "menuSend": {
+    "message": "用 Aria2 下载",
+    "description": "右键菜单项：发送链接到 aria2"
   },
-  "notifHfNoFiles": {
-    "message": "未找到可下载的模型文件",
-    "description": "通知：未找到可下载的 HF 文件"
-  },
-  "notifHfError": {
-    "message": "获取 HF 文件列表失败，请刷新页面后重试",
-    "description": "通知：HF API 调用失败"
-  },
-  "notifSentTitle": {
-    "message": "Aria2 Bridge — 已发送",
-    "description": "通知标题：发送成功"
-  },
-  "notifSentAria2": {
-    "message": "已发送到 Aria2",
-    "description": "通知正文：已发送到 aria2"
-  },
-  "notifSentFallback": {
-    "message": "已回退到浏览器下载",
-    "description": "通知正文：已回退到浏览器"
-  },
-  "notifFailTitle": {
-    "message": "Aria2 Bridge — 发送失败",
-    "description": "通知标题：发送失败"
-  },
-  "notifCompleteTitle": {
-    "message": "✅ Aria2 Bridge — 下载完成",
-    "description": "通知标题：任务下载完成"
+  "notifAlreadyInQueue": {
+    "message": "该任务已在下载队列中，未重复添加",
+    "description": "右键发送时队列查重命中：任务已存在"
   },
   "notifCompleteBody": {
     "message": "$name$ 下载完成，去 AriaNg 看看吧",
@@ -73,9 +41,9 @@
       }
     }
   },
-  "notifErrorTitle": {
-    "message": "❌ Aria2 Bridge — 下载失败",
-    "description": "通知标题：任务下载失败"
+  "notifCompleteTitle": {
+    "message": "✅ Aria2 Bridge — 下载完成",
+    "description": "通知标题：任务下载完成"
   },
   "notifErrorBody": {
     "message": "$name$ 下载失败：$error$",
@@ -91,23 +59,25 @@
       }
     }
   },
-  "optionsNotifyCompleteLabel": {
-    "message": "下载完成时通知",
-    "description": "设置项：下载完成/失败系统通知开关"
+  "notifErrorTitle": {
+    "message": "❌ Aria2 Bridge — 下载失败",
+    "description": "通知标题：任务下载失败"
   },
-  "optionsNotifyCompleteHint": {
-    "message": "转发到 aria2 的任务下载完成或失败时发送系统通知",
-    "description": "设置项提示：下载完成通知"
+  "notifFailTitle": {
+    "message": "Aria2 Bridge — 发送失败",
+    "description": "通知标题：发送失败"
   },
-  "notifHfSuccess": {
-    "message": "$count$ 个文件已添加到 aria2",
-    "description": "通知：HF 批量下载成功",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "13"
-      }
-    }
+  "notifHfError": {
+    "message": "获取 HF 文件列表失败，请刷新页面后重试",
+    "description": "通知：HF API 调用失败"
+  },
+  "notifHfModelIdFail": {
+    "message": "无法识别模型 ID，请确认页面已完全加载",
+    "description": "通知：HF 模型 ID 提取失败"
+  },
+  "notifHfNoFiles": {
+    "message": "未找到可下载的模型文件",
+    "description": "通知：未找到可下载的 HF 文件"
   },
   "notifHfPartial": {
     "message": "$success$ 个成功, $failed$ 个失败",
@@ -123,85 +93,59 @@
       }
     }
   },
-  "optionsTitle": {
-    "message": "设置 - Aria2 Bridge",
-    "description": "设置页标题"
-  },
-  "optionsPageTitle": {
-    "message": "Aria2 Bridge 设置",
-    "description": "设置页主标题"
-  },
-  "optionsSectionConnection": {
-    "message": "连接",
-    "description": "连接设置区块标题"
-  },
-  "optionsRpcUrlLabel": {
-    "message": "Aria2 RPC 地址",
-    "description": "RPC 地址输入标签"
-  },
-  "optionsRpcUrlPlaceholder": {
-    "message": "http://localhost:6800/jsonrpc",
-    "description": "RPC 地址占位符"
-  },
-  "optionsRpcUrlHint": {
-    "message": "aria2 JSON-RPC 接口地址。默认 http://localhost:6800/jsonrpc",
-    "description": "RPC 地址提示"
-  },
-  "optionsSecretLabel": {
-    "message": "RPC 密钥（可选）",
-    "description": "RPC 密钥输入标签"
-  },
-  "optionsSecretPlaceholder": {
-    "message": "aria2 --rpc-secret 设置的密码",
-    "description": "RPC 密钥占位符"
-  },
-  "optionsSecretHint": {
-    "message": "aria2 启动参数 --rpc-secret=xxx 中设置的密码，仅填密码本身即可（扩展自动加 token: 前缀）。留空表示无密码",
-    "description": "RPC 密钥提示"
-  },
-  "optionsTestBtn": {
-    "message": "测试连接",
-    "description": "测试连接按钮"
-  },
-  "optionsTestConnecting": {
-    "message": "测试中...",
-    "description": "测试中按钮文字"
-  },
-  "optionsTestSuccess": {
-    "message": "连接成功 — aria2 $version$",
-    "description": "连接成功结果",
+  "notifHfSuccess": {
+    "message": "$count$ 个文件已添加到 aria2",
+    "description": "通知：HF 批量下载成功",
     "placeholders": {
-      "version": {
+      "count": {
         "content": "$1",
-        "example": "1.37.0"
+        "example": "13"
       }
     }
   },
-  "optionsTestFail": {
-    "message": "连接失败: $error$",
-    "description": "连接失败结果",
-    "placeholders": {
-      "error": {
-        "content": "$1",
-        "example": "HTTP 403"
-      }
-    }
+  "notifQuarkNotReady": {
+    "message": "夸克网盘页面未就绪，请刷新后重试",
+    "description": "通知：content script 未响应"
   },
-  "optionsSectionDownload": {
-    "message": "下载",
-    "description": "下载设置区块标题"
+  "notifSentAria2": {
+    "message": "已发送到 Aria2",
+    "description": "通知正文：已发送到 aria2"
   },
-  "optionsDefaultDirLabel": {
-    "message": "默认下载目录（可选）",
-    "description": "默认下载目录输入标签"
+  "notifSentFallback": {
+    "message": "已回退到浏览器下载",
+    "description": "通知正文：已回退到浏览器"
   },
-  "optionsDefaultDirPlaceholder": {
-    "message": "/path/to/downloads",
-    "description": "默认目录占位符"
+  "notifSentTitle": {
+    "message": "Aria2 Bridge — 已发送",
+    "description": "通知标题：发送成功"
   },
-  "optionsDefaultDirHint": {
-    "message": "留空则使用 aria2 配置文件中设定的目录",
-    "description": "默认目录提示"
+  "optionsAboutAuthor": {
+    "message": "作者",
+    "description": ""
+  },
+  "optionsAboutDesc": {
+    "message": "轻量下载拦截插件 —— 最初写给自己的小工具，把浏览器下载交给 aria2。",
+    "description": ""
+  },
+  "optionsAboutEasterEgg": {
+    "message": "彩蛋被你找到了！这个扩展最初是 🐘 写给自己的 —— 下载交给 aria2，省心又稳。",
+    "description": ""
+  },
+  "optionsAboutHomepage": {
+    "message": "项目主页",
+    "description": ""
+  },
+  "optionsAboutVersion": {
+    "message": "版本",
+    "description": ""
+  },
+  "optionsAriaNgDesc": {
+    "message": "AriaNg 是 aria2 的 Web 管理面板，可查看下载进度、管理任务、调整设置。已在插件中内置。",
+    "description": "AriaNg 描述"
+  },
+  "optionsBypassHint": {
+    "message": "每行一个域名。这些域名触发的下载不会被拦截，使用浏览器原生下载",
+    "description": "白名单域名提示"
   },
   "optionsBypassLabel": {
     "message": "不拦截的域名",
@@ -211,9 +155,21 @@
     "message": "example.com\ncdn.example.com",
     "description": "白名单域名占位符"
   },
-  "optionsBypassHint": {
-    "message": "每行一个域名。这些域名触发的下载不会被拦截，使用浏览器原生下载",
-    "description": "白名单域名提示"
+  "optionsDefaultDirHint": {
+    "message": "留空则使用 aria2 配置文件中设定的目录",
+    "description": "默认目录提示"
+  },
+  "optionsDefaultDirLabel": {
+    "message": "默认下载目录（可选）",
+    "description": "默认下载目录输入标签"
+  },
+  "optionsDefaultDirPlaceholder": {
+    "message": "/path/to/downloads",
+    "description": "默认目录占位符"
+  },
+  "optionsDownExtsHint": {
+    "message": "每行一个后缀。只有这些后缀的链接会被拦截转发到 aria2。留空则只拦截设置了 download 属性的链接",
+    "description": "下载后缀白名单提示"
   },
   "optionsDownExtsLabel": {
     "message": "拦截的文件后缀",
@@ -223,49 +179,73 @@
     "message": ".zip\n.exe\n.mp4",
     "description": "下载后缀白名单占位符"
   },
-  "optionsDownExtsHint": {
-    "message": "每行一个后缀。只有这些后缀的链接会被拦截转发到 aria2。留空则只拦截设置了 download 属性的链接",
-    "description": "下载后缀白名单提示"
-  },
   "optionsEnabledLabel": {
     "message": "启用下载自动拦截",
     "description": "启用拦截复选框标签"
   },
-  "optionsMagnetLabel": {
-    "message": "拦截磁力链接（magnet:）",
-    "description": "磁力拦截复选框标签"
+  "optionsLocaleAuto": {
+    "message": "跟随浏览器",
+    "description": "自动检测语言选项"
+  },
+  "optionsLocaleHint": {
+    "message": "选择扩展界面的显示语言。修改后立即生效。",
+    "description": "语言选择器提示"
+  },
+  "optionsLocaleLabel": {
+    "message": "界面语言",
+    "description": "语言选择器标签"
   },
   "optionsMagnetHint": {
     "message": "开启后点击磁力链接将转发给 aria2 下载；关闭则交给本地 BT 客户端",
     "description": "磁力拦截复选框提示"
   },
-  "optionsSkipTokenLabel": {
-    "message": "跳过带一次性签名 token 的下载",
-    "description": "一次性签名 token 下载跳过复选框标签"
+  "optionsMagnetLabel": {
+    "message": "拦截磁力链接（magnet:）",
+    "description": "磁力拦截复选框标签"
   },
-  "optionsSkipTokenHint": {
-    "message": "开启后，URL 带一次性签名 token（如 ankiweb 的 ?t=eyJ...）或阿里云 OSS 签名直链（OSSAccessKeyId/Signature）的下载不会被转发 aria2，直接使用浏览器原生下载。此类签名 URL 在浏览器请求时即被消耗，或 CDN 会按请求特征返回不同内容，转发 aria2 不可靠",
-    "description": "一次性签名 token 下载跳过复选框提示"
+  "optionsManualSendHint": {
+    "message": "2.0.0 起默认不拦截下载：需要走 aria2 的任务请在下载链接上右键，选择“用 Aria2 下载”",
+    "description": "设置页提示：默认不拦截，右键手动发送"
   },
-  "optionsSectionAriaNg": {
-    "message": "AriaNg 管理面板",
-    "description": "AriaNg 区块标题"
+  "optionsNotifyCompleteHint": {
+    "message": "转发到 aria2 的任务下载完成或失败时发送系统通知",
+    "description": "设置项提示：下载完成通知"
   },
-  "optionsAriaNgDesc": {
-    "message": "AriaNg 是 aria2 的 Web 管理面板，可查看下载进度、管理任务、调整设置。已在插件中内置。",
-    "description": "AriaNg 描述"
+  "optionsNotifyCompleteLabel": {
+    "message": "下载完成时通知",
+    "description": "设置项：下载完成/失败系统通知开关"
   },
   "optionsOpenAriaNgBtn": {
     "message": "打开 AriaNg",
     "description": "打开 AriaNg 按钮"
   },
+  "optionsPageTitle": {
+    "message": "Aria2 Bridge 设置",
+    "description": "设置页主标题"
+  },
+  "optionsResetBtn": {
+    "message": "恢复默认",
+    "description": "恢复默认按钮文字"
+  },
+  "optionsResetDone": {
+    "message": "已恢复默认设置",
+    "description": "恢复默认状态"
+  },
+  "optionsRpcUrlHint": {
+    "message": "aria2 JSON-RPC 接口地址。默认 http://localhost:6800/jsonrpc",
+    "description": "RPC 地址提示"
+  },
+  "optionsRpcUrlLabel": {
+    "message": "Aria2 RPC 地址",
+    "description": "RPC 地址输入标签"
+  },
+  "optionsRpcUrlPlaceholder": {
+    "message": "http://localhost:6800/jsonrpc",
+    "description": "RPC 地址占位符"
+  },
   "optionsSaveBtn": {
     "message": "保存设置",
     "description": "保存按钮文字"
-  },
-  "optionsSaveSuccess": {
-    "message": "设置已保存",
-    "description": "保存成功状态"
   },
   "optionsSaveFail": {
     "message": "保存失败: $error$",
@@ -277,37 +257,81 @@
       }
     }
   },
-  "optionsResetBtn": {
-    "message": "恢复默认",
-    "description": "恢复默认按钮文字"
+  "optionsSaveSuccess": {
+    "message": "设置已保存",
+    "description": "保存成功状态"
   },
-  "optionsResetDone": {
-    "message": "已恢复默认设置",
-    "description": "恢复默认状态"
+  "optionsSecretHint": {
+    "message": "aria2 启动参数 --rpc-secret=xxx 中设置的密码，仅填密码本身即可（扩展自动加 token: 前缀）。留空表示无密码",
+    "description": "RPC 密钥提示"
+  },
+  "optionsSecretLabel": {
+    "message": "RPC 密钥（可选）",
+    "description": "RPC 密钥输入标签"
+  },
+  "optionsSecretPlaceholder": {
+    "message": "aria2 --rpc-secret 设置的密码",
+    "description": "RPC 密钥占位符"
+  },
+  "optionsSectionAbout": {
+    "message": "关于",
+    "description": ""
+  },
+  "optionsSectionAriaNg": {
+    "message": "AriaNg 管理面板",
+    "description": "AriaNg 区块标题"
+  },
+  "optionsSectionConnection": {
+    "message": "连接",
+    "description": "连接设置区块标题"
+  },
+  "optionsSectionDownload": {
+    "message": "下载",
+    "description": "下载设置区块标题"
   },
   "optionsSectionLanguage": {
     "message": "语言",
     "description": "语言设置区块标题"
   },
-  "optionsLocaleLabel": {
-    "message": "界面语言",
-    "description": "语言选择器标签"
+  "optionsSkipTokenHint": {
+    "message": "开启后，URL 带一次性签名 token（如 ankiweb 的 ?t=eyJ...）或阿里云 OSS 签名直链（OSSAccessKeyId/Signature）的下载不会被转发 aria2，直接使用浏览器原生下载。此类签名 URL 在浏览器请求时即被消耗，或 CDN 会按请求特征返回不同内容，转发 aria2 不可靠",
+    "description": "一次性签名 token 下载跳过复选框提示"
   },
-  "optionsLocaleAuto": {
-    "message": "跟随浏览器",
-    "description": "自动检测语言选项"
+  "optionsSkipTokenLabel": {
+    "message": "跳过带一次性签名 token 的下载",
+    "description": "一次性签名 token 下载跳过复选框标签"
   },
-  "optionsLocaleHint": {
-    "message": "选择扩展界面的显示语言。修改后立即生效。",
-    "description": "语言选择器提示"
+  "optionsTestBtn": {
+    "message": "测试连接",
+    "description": "测试连接按钮"
   },
-  "menuQuarkDownload": {
-    "message": "发送选中文件到 Aria2",
-    "description": "右键菜单项：夸克网盘页面发送选中文件"
+  "optionsTestConnecting": {
+    "message": "测试中...",
+    "description": "测试中按钮文字"
   },
-  "quarkNoSelection": {
-    "message": "请先在夸克网盘勾选要下载的文件",
-    "description": "Toast：未选中文件"
+  "optionsTestFail": {
+    "message": "连接失败: $error$",
+    "description": "连接失败结果",
+    "placeholders": {
+      "error": {
+        "content": "$1",
+        "example": "HTTP 403"
+      }
+    }
+  },
+  "optionsTestSuccess": {
+    "message": "连接成功 — aria2 $version$",
+    "description": "连接成功结果",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "1.37.0"
+      }
+    }
+  },
+  "optionsTitle": {
+    "message": "设置 - Aria2 Bridge",
+    "description": "设置页标题"
   },
   "quarkFetchFail": {
     "message": "获取下载直链失败：$error$",
@@ -319,15 +343,9 @@
       }
     }
   },
-  "quarkSent": {
-    "message": "$count$ 个文件已发送到 Aria2",
-    "description": "Toast：批量发送成功",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "3"
-      }
-    }
+  "quarkNoSelection": {
+    "message": "请先在夸克网盘勾选要下载的文件",
+    "description": "Toast：未选中文件"
   },
   "quarkPartial": {
     "message": "$success$ 个成功, $failed$ 个失败",
@@ -343,32 +361,22 @@
       }
     }
   },
-  "notifQuarkNotReady": {
-    "message": "夸克网盘页面未就绪，请刷新后重试",
-    "description": "通知：content script 未响应"
+  "quarkSent": {
+    "message": "$count$ 个文件已发送到 Aria2",
+    "description": "Toast：批量发送成功",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
   },
-  "optionsSectionAbout": {
-    "message": "关于",
-    "description": ""
+  "toastFallback": {
+    "message": "已回退到浏览器",
+    "description": "Toast 提示：aria2 不可用，回退到浏览器下载"
   },
-  "optionsAboutDesc": {
-    "message": "轻量下载拦截插件 —— 最初写给自己的小工具，把浏览器下载交给 aria2。",
-    "description": ""
-  },
-  "optionsAboutAuthor": {
-    "message": "作者",
-    "description": ""
-  },
-  "optionsAboutVersion": {
-    "message": "版本",
-    "description": ""
-  },
-  "optionsAboutHomepage": {
-    "message": "项目主页",
-    "description": ""
-  },
-  "optionsAboutEasterEgg": {
-    "message": "彩蛋被你找到了！这个扩展最初是 🐘 写给自己的 —— 下载交给 aria2，省心又稳。",
-    "description": ""
+  "toastSent": {
+    "message": "已发送到 Aria2",
+    "description": "Toast 提示：已发送到 aria2"
   }
 }
