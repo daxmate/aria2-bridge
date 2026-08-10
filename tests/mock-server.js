@@ -277,6 +277,7 @@ const server = http.createServer((req, res) => {
   }
 
   // ---- 普通文件下载（点击拦截测试用，体积 > 100B 避免被小文件规则跳过） ----
+  // v2.0.0：带 attachment 头 → 点击链接触发真实浏览器下载（不拦截验证用）
   if (req.method === "GET" && req.url.startsWith("/files/")) {
     const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
     const ext = url.pathname.split(".").pop() || "bin";
@@ -288,6 +289,7 @@ const server = http.createServer((req, res) => {
           : "application/octet-stream";
     res.writeHead(200, {
       "Content-Type": mime,
+      "Content-Disposition": `attachment; filename="file.${ext}"`,
       "Content-Length": "256",
     });
     res.end(Buffer.alloc(256, ext.charCodeAt(0)));

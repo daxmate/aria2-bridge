@@ -49,27 +49,22 @@ test.describe("设置页", () => {
     await expect(page.locator("#rpcUrl")).toHaveValue("http://localhost:6800/jsonrpc", {
       timeout: 15000,
     });
-    await expect(page.locator("#enabled")).toBeChecked();
-    await expect(page.locator("#interceptMagnet")).toBeChecked();
+    await expect(page.locator("#notifyDownloadComplete")).toBeChecked();
   });
 
-  test("interceptMagnet 开关 → change 自动保存到 storage", async ({ page, sw }) => {
-    await page.locator("#interceptMagnet").uncheck();
-    await expect
-      .poll(async () => {
-        const data = await sw.evaluate(() => chrome.storage.sync.get("interceptMagnet"));
-        return data.interceptMagnet;
-      })
-      .toBe(false);
-
-    // 重新勾选 → 恢复 true
-    await page.locator("#interceptMagnet").check();
-    await expect
-      .poll(async () => {
-        const data = await sw.evaluate(() => chrome.storage.sync.get("interceptMagnet"));
-        return data.interceptMagnet;
-      })
-      .toBe(true);
+  test("拦截相关选项已移除（v2.0.0 默认不拦截）", async ({ page }) => {
+    // 2.0.0 起自动拦截停用：不拦截域名 / 拦截后缀 / 总开关 / 拦磁力 / 跳 token 的 UI 全部移除
+    for (const id of [
+      "bypassDomains",
+      "downloadExts",
+      "enabled",
+      "interceptMagnet",
+      "skipTokenDownloads",
+    ]) {
+      expect(await page.locator(`#${id}`).count()).toBe(0);
+    }
+    // 保留：下载完成通知开关 + 手动发送提示
+    await expect(page.locator("#notifyDownloadComplete")).toBeVisible();
   });
 
   test("notifyDownloadComplete 开关 → change 自动保存到 storage", async ({ page, sw }) => {
@@ -94,26 +89,24 @@ test.describe("设置页", () => {
       .toBe(true);
   });
 
-  test("skipTokenDownloads 开关 → 默认开启且 change 自动保存", async ({ page, sw }) => {
-    // 默认开启（setupConfig 未覆盖该字段 → 走 DEFAULT_CONFIG）
-    await expect(page.locator("#skipTokenDownloads")).toBeChecked();
+  test("设置页保存不再覆盖拦截相关字段（v2.0.0）", async ({ page, sw }) => {
+    // 预置旧版本存的拦截字段值
+    await sw.evaluate(() =>
+      chrome.storage.sync.set({ skipTokenDownloads: false, downloadExts: [".bin"] })
+    );
+    // 页面触发一次保存（改 RPC 地址）
+    await page.fill("#rpcUrl", "http://192.168.1.10:6800/jsonrpc");
+    await page.locator("#rpcUrl").blur();
 
-    await page.locator("#skipTokenDownloads").uncheck();
+    // 拦截字段保持原值：options.js 不再读写它们（UI 已移除）
     await expect
       .poll(async () => {
-        const data = await sw.evaluate(() => chrome.storage.sync.get("skipTokenDownloads"));
-        return data.skipTokenDownloads;
+        const data = await sw.evaluate(() =>
+          chrome.storage.sync.get(["skipTokenDownloads", "downloadExts"])
+        );
+        return data;
       })
-      .toBe(false);
-
-    // 重新勾选 → 恢复 true
-    await page.locator("#skipTokenDownloads").check();
-    await expect
-      .poll(async () => {
-        const data = await sw.evaluate(() => chrome.storage.sync.get("skipTokenDownloads"));
-        return data.skipTokenDownloads;
-      })
-      .toBe(true);
+      .toEqual({ skipTokenDownloads: false, downloadExts: [".bin"] });
   });
 
   test("修改 RPC 地址/密钥 → change 自动保存到 storage", async ({ page, sw }) => {
@@ -130,41 +123,6 @@ test.describe("设置页", () => {
         rpcUrl: "http://192.168.1.10:6800/jsonrpc",
         rpcSecret: "s3cret",
       });
-  });
-
-  test("downloadExts 保存：自动小写、补点、过滤空行", async ({ page, sw }) => {
-    await page.fill("#downloadExts", "ZIP\npdf\n\n.exe");
-    await page.locator("#downloadExts").blur();
-
-    await expect
-      .poll(async () => {
-        const data = await sw.evaluate(() => chrome.storage.sync.get("downloadExts"));
-        return data.downloadExts;
-      })
-      .toEqual([".zip", ".pdf", ".exe"]);
-  });
-
-  test("bypassDomains 保存：去空格、过滤空行", async ({ page, sw }) => {
-    await page.fill("#bypassDomains", " example.com \ncdn.test.org\n\n");
-    await page.locator("#bypassDomains").blur();
-
-    await expect
-      .poll(async () => {
-        const data = await sw.evaluate(() => chrome.storage.sync.get("bypassDomains"));
-        return data.bypassDomains;
-      })
-      .toEqual(["example.com", "cdn.test.org"]);
-  });
-
-  test("取消启用 → 工具栏 Badge 显示 OFF", async ({ page, sw }) => {
-    await page.uncheck("#enabled");
-
-    await expect
-      .poll(async () => {
-        const text = await sw.evaluate(() => chrome.action.getBadgeText({}));
-        return text;
-      })
-      .toBe("OFF");
   });
 
   test("语言切换 zh_CN → en → 界面即时更新", async ({ page, setupConfig, extensionId }) => {

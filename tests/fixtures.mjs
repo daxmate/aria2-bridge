@@ -5,47 +5,6 @@ const EXT_PATH = process.env.EXT_PATH;
 const MOCK_PORT = process.env.MOCK_PORT;
 const MOCK_BASE = `http://127.0.0.1:${MOCK_PORT}`;
 
-// 与 background.js 默认一致的下载后缀列表（storage 未配置时行为相同）
-export const DEFAULT_DOWNLOAD_EXTS = [
-  ".zip",
-  ".rar",
-  ".7z",
-  ".tar",
-  ".gz",
-  ".bz2",
-  ".xz",
-  ".zst",
-  ".pdf",
-  ".doc",
-  ".docx",
-  ".xls",
-  ".xlsx",
-  ".ppt",
-  ".pptx",
-  ".mp3",
-  ".mp4",
-  ".avi",
-  ".mkv",
-  ".mov",
-  ".flv",
-  ".wmv",
-  ".webm",
-  ".iso",
-  ".dmg",
-  ".exe",
-  ".msi",
-  ".apk",
-  ".deb",
-  ".rpm",
-  ".torrent",
-  ".psd",
-  ".ai",
-  ".skp",
-  ".epub",
-  ".mobi",
-  ".cbr",
-];
-
 export const TEST_PAGE = `${MOCK_BASE}/`;
 
 // 打开测试页并等待 content script 就绪。

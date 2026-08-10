@@ -141,3 +141,63 @@ test.describe("纯函数", () => {
     expect(add.params[1].header).toBeDefined();
   });
 });
+
+test.describe("右键发送 sendLinkToAria2（v2.0.0 主链路）", () => {
+  test.beforeEach(async ({ sw, setupConfig }) => {
+    await setupConfig();
+  });
+
+  test("http 链接 → addUri 收到 URL + Referer + out 文件名", async ({ sw, mock }) => {
+    await sw.evaluate(() =>
+      sendLinkToAria2("https://example.com/files/pack.zip", "https://example.com/page")
+    );
+
+    await expect.poll(async () => (await mock.addUris()).length).toBeGreaterThanOrEqual(1);
+    const add = (await mock.addUris())[0];
+    expect(add.params[0][0]).toBe("https://example.com/files/pack.zip");
+    expect(add.params[1].out).toBe("pack.zip");
+    expect(add.params[1].header).toContain("Referer: https://example.com/page");
+  });
+
+  test("magnet 链接 → addUri 收到 magnet URI（无 out，交给 aria2 默认命名）", async ({
+    sw,
+    mock,
+  }) => {
+    const magnet = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=ubuntu.iso";
+    await sw.evaluate((u) => sendLinkToAria2(u, ""), magnet);
+
+    await expect.poll(async () => (await mock.addUris()).length).toBeGreaterThanOrEqual(1);
+    const add = (await mock.addUris())[0];
+    expect(add.params[0][0]).toMatch(/^magnet:\?xt=urn:btih:/);
+    expect(add.params[1].out).toBeUndefined();
+  });
+
+  test("队列已有同 URL 任务 → 不重复添加，提示已在队列", async ({ sw, mock }) => {
+    // 记录通知调用（只断言“有通知”，不断言文案——chrome.i18n 跟随浏览器 UI 语言，CI 是英文）
+    await sw.evaluate(() => {
+      globalThis.__notifications = [];
+      const orig = chrome.notifications.create;
+      chrome.notifications.create = (opts) => {
+        globalThis.__notifications.push(opts.message);
+        return orig(opts);
+      };
+    });
+    // mock aria2 队列已有该 URL（active）
+    await mock.config({
+      active: [{ files: [{ uris: [{ uri: "https://example.com/files/pack.zip" }] }] }],
+      waiting: [],
+    });
+
+    await sw.evaluate(() =>
+      sendLinkToAria2("https://example.com/files/pack.zip", "https://example.com/page")
+    );
+
+    // 查重命中 → 不产生新的 addUri
+    await new Promise((r) => setTimeout(r, 800));
+    expect((await mock.addUris()).length).toBe(0);
+
+    // 有通知提示（已存在提示，而非发送成功）
+    const msgs = await sw.evaluate(() => globalThis.__notifications || []);
+    expect(msgs.length).toBeGreaterThanOrEqual(1);
+  });
+});

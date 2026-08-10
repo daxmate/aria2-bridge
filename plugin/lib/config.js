@@ -56,6 +56,13 @@ let config = {};
 
 async function loadConfig() {
   config = await chrome.storage.sync.get(DEFAULT_CONFIG);
+  // v2.0.0 迁移：自动拦截已移除（右键手动发送），enabled 不再有 UI 开关。
+  // 旧版本用户可能存过 enabled=false → 强制 true 并写回，避免
+  // processDownload（夸克批量下载）被短路、工具栏 Badge 常显 OFF。
+  if (config.enabled !== true) {
+    config.enabled = true;
+    chrome.storage.sync.set({ enabled: true });
+  }
   updateBadge();
 }
 

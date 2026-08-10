@@ -1,74 +1,64 @@
-// 回退测试：aria2 不可用（RPC error / HTTP 500）时自动回退浏览器原生下载
-import { test, expect, gotoTestPage, TEST_PAGE, toastBackground } from "./fixtures.mjs";
+// 右键发送失败反馈（v2.0.0）：右键菜单“发送到 aria2”时 aria2 不可用
+// （RPC error / HTTP 500）→ 系统通知失败信息 + Badge ✗
+// 成功场景见 context-menu.spec.mjs 的 sendLinkToAria2 用例组
+import { test, expect } from "./fixtures.mjs";
 
-const PAGE = TEST_PAGE;
-const ZIP_URL = `${PAGE}files/pack.zip`;
-
-// 在 SW 里 patch chrome.downloads.download，记录回退调用
-// （Playwright 的 download 事件在扩展上下文不可靠，直接用调用记录断言）
-async function watchFallbackDownloads(sw) {
+// 在 SW 里 patch chrome.notifications.create，记录通知调用
+// （headless 下真实通知不展示，用调用记录断言）
+async function watchNotifications(sw) {
   await sw.evaluate(() => {
-    globalThis.__fallbackDownloads = [];
-    const orig = chrome.downloads.download;
-    chrome.downloads.download = (opts) => {
-      globalThis.__fallbackDownloads.push(opts);
+    globalThis.__notifications = [];
+    const orig = chrome.notifications.create;
+    chrome.notifications.create = (opts) => {
+      globalThis.__notifications.push({ title: opts.title, message: opts.message });
       return orig(opts);
     };
   });
 }
 
-async function fallbackDownloads(sw) {
-  return sw.evaluate(() => globalThis.__fallbackDownloads || []);
+async function notifications(sw) {
+  return sw.evaluate(() => globalThis.__notifications || []);
 }
 
-test.describe("aria2 不可用 → 浏览器回退", () => {
-  test.beforeEach(async ({ page, setupConfig }) => {
+test.describe("右键发送失败 → 通知反馈", () => {
+  test.beforeEach(async ({ sw, setupConfig }) => {
     await setupConfig();
-    await gotoTestPage(page);
+    await watchNotifications(sw);
   });
 
-  test("点击拦截路径：RPC 返回 error → 橙色 Toast + 浏览器原生下载", async ({ page, sw, mock }) => {
+  test("RPC 返回 error → 失败通知包含错误信息，无 addUri 成功", async ({ sw, mock }) => {
     await mock.config({ failMode: "error", errorMessage: "RPC secret mismatch" });
-    await watchFallbackDownloads(sw);
 
-    await page.click("#link-zip");
+    await sw.evaluate(() =>
+      sendLinkToAria2("https://example.com/files/pack.zip", "https://example.com/")
+    );
 
-    // 失败 Toast（橙色 #fff3e0）——颜色断言语言无关
-    await expect.poll(() => toastBackground(page)).toContain("255, 243, 224");
-
-    // 浏览器原生下载被重新发起（同一 URL）
-    await expect.poll(async () => (await fallbackDownloads(sw)).length).toBeGreaterThanOrEqual(1);
-    const calls = await fallbackDownloads(sw);
-    expect(calls[0].url).toBe(ZIP_URL);
+    await expect.poll(async () => (await notifications(sw)).length).toBeGreaterThanOrEqual(1);
+    const notif = (await notifications(sw))[0];
+    // 错误信息来自 mock（语言无关），标题固定含 "Aria2 Bridge"（i18n 前后缀一致）
+    expect(notif.message).toContain("RPC secret mismatch");
+    expect(notif.title).toContain("Aria2 Bridge");
   });
 
-  test("点击拦截路径：HTTP 500 → 回退浏览器下载", async ({ page, sw, mock }) => {
+  test("HTTP 500 → 失败通知包含 HTTP 状态码", async ({ sw, mock }) => {
     await mock.config({ failMode: "http500" });
-    await watchFallbackDownloads(sw);
 
-    await page.click("#link-zip");
+    await sw.evaluate(() =>
+      sendLinkToAria2("https://example.com/files/pack.zip", "https://example.com/")
+    );
 
-    // 失败 Toast（橙色）
-    await expect.poll(() => toastBackground(page)).toContain("255, 243, 224");
-    await expect.poll(async () => (await fallbackDownloads(sw)).length).toBeGreaterThanOrEqual(1);
-    const calls = await fallbackDownloads(sw);
-    expect(calls[0].url).toBe(ZIP_URL);
+    await expect.poll(async () => (await notifications(sw)).length).toBeGreaterThanOrEqual(1);
+    const notif = (await notifications(sw))[0];
+    expect(notif.message).toContain("HTTP 500");
   });
 
-  test("onCreated 兜底路径：aria2 失败 → 重新发起浏览器下载", async ({ page, sw, mock }) => {
-    await mock.config({ failMode: "error" });
-    await watchFallbackDownloads(sw);
+  test("非法 URL（blob:）→ 不调 RPC，无通知", async ({ sw, mock }) => {
+    await sw.evaluate(() =>
+      sendLinkToAria2("blob:https://example.com/uuid", "https://example.com/")
+    );
 
-    // 触发浏览器原生下载（.bin 不在默认拦截列表 → content 不拦，走 onCreated）
-    await page.click("#link-bin");
-
-    // 兜底转发失败后，扩展用 downloads.download 重新下载同一 URL
-    await expect.poll(async () => (await fallbackDownloads(sw)).length).toBeGreaterThanOrEqual(1);
-    const calls = await fallbackDownloads(sw);
-    expect(calls[0].url).toBe(`${PAGE}hold.bin`);
-
-    // 无 Toast（onCreated 路径没有 toast 反馈）
-    await page.waitForTimeout(400);
-    expect(await page.locator(".swal2-toast").count()).toBe(0);
+    await new Promise((r) => setTimeout(r, 500));
+    expect((await mock.addUris()).length).toBe(0);
+    expect((await notifications(sw)).length).toBe(0);
   });
 });

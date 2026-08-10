@@ -1,6 +1,6 @@
 // 下载完成/失败系统通知：转发跟踪 → 轮询 tellStatus → 通知 + 清理
 // 通过 sw.evaluate 直接调用 checkDownloadStatus 绕过 30s alarm 等待
-import { test, expect, gotoTestPage } from "./fixtures.mjs";
+import { test, expect } from "./fixtures.mjs";
 
 test.describe("下载完成通知", () => {
   test.beforeEach(async ({ sw, setupConfig }) => {
@@ -21,11 +21,13 @@ test.describe("下载完成通知", () => {
   const trackedGids = (sw) => sw.evaluate(() => [...trackedDownloads.keys()]);
   const notifs = (sw) => sw.evaluate(() => self.__notifs || []);
 
-  test("完整链路：点击下载 → 任务被跟踪 → 完成后发系统通知并清理", async ({ page, sw, mock }) => {
-    await gotoTestPage(page);
-    await page.click("#link-zip");
+  test("完整链路：右键发送 → 任务被跟踪 → 完成后发系统通知并清理", async ({ sw, mock }) => {
+    // v2.0.0：下载通过右键菜单发送（sendLinkToAria2）触发跟踪
+    await sw.evaluate(() =>
+      sendLinkToAria2("https://example.com/files/pack.zip", "https://example.com/")
+    );
 
-    // 转发成功后任务进入跟踪列表
+    // 发送成功后任务进入跟踪列表
     await expect.poll(async () => (await trackedGids(sw)).length).toBe(1);
     const gid = (await trackedGids(sw))[0];
 
@@ -33,10 +35,12 @@ test.describe("下载完成通知", () => {
     await mock.config({ tasks: { [gid]: { gid, status: "complete" } } });
     await sw.evaluate(() => checkDownloadStatus());
 
+    // 过滤出完成通知（发送成功时也有一条“已发送”通知）
+    // id 格式：aria2-bridge-notify-complete-<gid>
     const list = await notifs(sw);
-    expect(list).toHaveLength(1);
-    expect(list[0].id).toContain("complete-");
-    expect(list[0].message).toContain("pack.zip");
+    const complete = list.filter((n) => n.id && n.id.includes("complete-"));
+    expect(complete).toHaveLength(1);
+    expect(complete[0].message).toContain("pack.zip");
     // 任务已从跟踪列表移除
     expect(await trackedGids(sw)).toEqual([]);
   });
