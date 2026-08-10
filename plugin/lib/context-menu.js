@@ -5,7 +5,7 @@
 
 const MENU_ID_SEND = "aria2-bridge-send";
 const MENU_ID_OPEN = "aria2-bridge-open-ariang";
-const MENU_ID_HF_DOWNLOAD = "aria2-bridge-hf-download";
+const MENU_ID_MODEL_DOWNLOAD = "aria2-bridge-model-download";
 const MENU_ID_QUARK_DOWNLOAD = "aria2-bridge-quark-download";
 
 chrome.runtime.onInstalled.addListener(async () => {
@@ -23,10 +23,15 @@ chrome.runtime.onInstalled.addListener(async () => {
     contexts: ["action"],
   });
   chrome.contextMenus.create({
-    id: MENU_ID_HF_DOWNLOAD,
-    title: Aria2I18n.t("menuHfDownload"),
+    id: MENU_ID_MODEL_DOWNLOAD,
+    title: Aria2I18n.t("menuModelDownload"),
     contexts: ["page"],
-    documentUrlPatterns: ["https://huggingface.co/*"],
+    // 模型平台：Hugging Face / ModelScope（cn + ai 国际站）
+    documentUrlPatterns: [
+      "https://huggingface.co/*",
+      "https://modelscope.cn/*",
+      "https://modelscope.ai/*",
+    ],
   });
   chrome.contextMenus.create({
     id: MENU_ID_QUARK_DOWNLOAD,
@@ -100,7 +105,7 @@ async function updateContextMenus() {
   try {
     chrome.contextMenus.update(MENU_ID_SEND, { title: Aria2I18n.t("menuSend") });
     chrome.contextMenus.update(MENU_ID_OPEN, { title: Aria2I18n.t("menuOpenAriaNg") });
-    chrome.contextMenus.update(MENU_ID_HF_DOWNLOAD, { title: Aria2I18n.t("menuHfDownload") });
+    chrome.contextMenus.update(MENU_ID_MODEL_DOWNLOAD, { title: Aria2I18n.t("menuModelDownload") });
     chrome.contextMenus.update(MENU_ID_QUARK_DOWNLOAD, { title: Aria2I18n.t("menuQuarkDownload") });
   } catch (e) {
     console.warn("[Aria2 Bridge] Failed to update context menus:", e.message);
@@ -114,26 +119,29 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     return;
   }
 
-  // Menu: Hugging Face — download all model files
-  if (info.menuItemId === MENU_ID_HF_DOWNLOAD) {
+  // Menu: 模型平台（Hugging Face / ModelScope）— 下载全部模型文件
+  if (info.menuItemId === MENU_ID_MODEL_DOWNLOAD) {
     chrome.action.setBadgeBackgroundColor({ color: "#2196f3" });
     chrome.action.setBadgeText({ text: "···" });
 
     try {
-      // 先从 content script 获取 model ID
-      const idResponse = await chrome.tabs.sendMessage(tab.id, { action: "getHfModelId" });
-      if (!idResponse || !idResponse.modelId) {
+      // 先从 content script 获取模型仓库信息（provider / modelId / origin）
+      const repoResponse = await chrome.tabs.sendMessage(tab.id, { action: "getModelRepoInfo" });
+      if (!repoResponse || !repoResponse.modelId) {
         flashBadge("✗", "#f44336");
-        showNotification("Aria2 Bridge", Aria2I18n.t("notifHfModelIdFail"));
+        showNotification("Aria2 Bridge", Aria2I18n.t("notifModelIdFail"));
         return;
       }
 
-      const modelId = idResponse.modelId;
-      const files = await fetchHfFileList(modelId);
+      const { provider, modelId, origin } = repoResponse;
+      const files =
+        provider === "modelscope"
+          ? await fetchMsFileList(modelId, origin)
+          : await fetchHfFileList(modelId);
 
       if (!files || files.length === 0) {
         flashBadge("✗", "#f44336");
-        showNotification("Aria2 Bridge", Aria2I18n.t("notifHfNoFiles"));
+        showNotification("Aria2 Bridge", Aria2I18n.t("notifNoFiles"));
         return;
       }
 
@@ -155,15 +163,15 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 
       flashBadge(failCount > 0 ? "⚠" : "✓", failCount > 0 ? "#ff9800" : "#4caf50");
       showNotification(
-        "Aria2 Bridge — HF",
+        "Aria2 Bridge — Model",
         failCount > 0
-          ? Aria2I18n.t("notifHfPartial", [String(successCount), String(failCount)])
-          : Aria2I18n.t("notifHfSuccess", [String(successCount)])
+          ? Aria2I18n.t("notifModelPartial", [String(successCount), String(failCount)])
+          : Aria2I18n.t("notifModelSuccess", [String(successCount)])
       );
     } catch (err) {
-      console.warn("[Aria2 Bridge] HF context menu error:", err.message);
+      console.warn("[Aria2 Bridge] Model download error:", err.message);
       flashBadge("✗", "#f44336");
-      showNotification("Aria2 Bridge", Aria2I18n.t("notifHfError"));
+      showNotification("Aria2 Bridge", Aria2I18n.t("notifFileListError"));
     }
     return;
   }

@@ -3,6 +3,13 @@
 本项目所有重要变更都会记录在此文件，格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.9.0] - 2026-08-09
+
+### ✨ 新功能
+
+- **支持 ModelScope 模型批量下载（modelscope.cn / modelscope.ai）** — 与 Hugging Face 合并为一个右键菜单项「📥 下载该模型所有文件到 Aria2」：在 ModelScope 模型页面右键即可拉取完整文件树（`/api/v1/models/{id}/repo/files?Revision=master&Recursive=true`）并批量推送到 aria2。自动跳过 `.gitattributes`、`README.md`、LICENSE 等元数据文件；下载直链 `resolve/master/{path}` 直接流式返回，无需处理重定向；文件保存到 `模型名/` 子目录（与 HF 一致）
+- **新增 ModelScope 测试** — 覆盖文件树获取（blob/tree 过滤、元数据过滤、路径 URL 编码）、origin 参数（cn / ai 两域名直链）、fetch 抛错 / 非 200 / 坏 payload 三种失败路径
+
 ## [1.8.3] - 2026-08-07
 
 ### 🐛 修复

@@ -226,19 +226,32 @@ document.addEventListener(
 // ========================================
 // Hugging Face — 读取模型文件列表
 // ========================================
+// 模型平台 — 读取模型仓库信息（Hugging Face / ModelScope）
+// ========================================
 
 const HF_MODEL_PATTERN = /^https:\/\/huggingface\.co\/([^/]+\/[^/]+?)(?:\/|$)/;
+const MS_MODEL_PATTERN =
+  /^https:\/\/(modelscope\.cn|modelscope\.ai)\/models\/([^/]+\/[^/]+?)(?:\/|$)/;
 
-function getHfModelId() {
-  const match = location.href.match(HF_MODEL_PATTERN);
-  return match ? match[1] : null;
+/**
+ * 从当前页面 URL 提取模型仓库信息。
+ * @returns {{provider: "huggingface"|"modelscope", modelId: string, origin: string}|null}
+ */
+function getModelRepoInfo() {
+  const hf = location.href.match(HF_MODEL_PATTERN);
+  if (hf) return { provider: "huggingface", modelId: hf[1], origin: "https://huggingface.co" };
+
+  const ms = location.href.match(MS_MODEL_PATTERN);
+  if (ms) return { provider: "modelscope", modelId: ms[2], origin: `https://${ms[1]}` };
+
+  return null;
 }
 
 // 监听 background 发来的消息
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.action === "getHfModelId") {
-    // 只负责从 URL 提取 model ID，API 调用由 background 完成
-    sendResponse({ modelId: getHfModelId() });
+  if (message.action === "getModelRepoInfo") {
+    // 只负责从 URL 提取仓库信息，API 调用由 background 完成
+    sendResponse(getModelRepoInfo() || {});
   }
 
   /**

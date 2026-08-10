@@ -5,6 +5,7 @@
 //   rpc.js          — aria2 JSON-RPC 通信与文件名提取
 //   removed.js      — 去重与已删除任务记忆
 //   hf.js           — Hugging Face 一键下载
+//   modelscope.js   — ModelScope 一键下载（modelscope.cn / modelscope.ai）
 //   intercept.js    — 下载拦截（onCreated 兜底）
 //   context-menu.js — 右键菜单与 AriaNg 入口
 // ========================================
@@ -15,6 +16,7 @@ importScripts(
   "lib/rpc.js",
   "lib/removed.js",
   "lib/hf.js",
+  "lib/modelscope.js",
   "lib/quark-net.js",
   "lib/intercept.js",
   "lib/context-menu.js",

@@ -80,6 +80,8 @@ export default [
         HF_SKIP_PATTERNS: "readonly",
         shouldSkipHfFile: "readonly",
         fetchHfFileList: "readonly",
+        shouldSkipMsFile: "readonly",
+        fetchMsFileList: "readonly",
         QUARK_UA_RULE_ID: "readonly", // lib/quark-net.js（DNR 改夸克客户端 UA）
         QUARK_CLIENT_UA: "readonly",
         QUARK_API_URL_FILTER: "readonly",
@@ -90,7 +92,7 @@ export default [
         cleanupStaleDownloads: "readonly", // lib/intercept.js
         MENU_ID_SEND: "readonly",
         MENU_ID_OPEN: "readonly",
-        MENU_ID_HF_DOWNLOAD: "readonly",
+        MENU_ID_MODEL_DOWNLOAD: "readonly",
         buildAriaNgUrl: "readonly",
         openAriaNg: "readonly",
         updateContextMenus: "readonly",
@@ -222,6 +224,7 @@ export default [
         shouldBypass: "readonly",
         shouldSkipHfFile: "readonly",
         fetchHfFileList: "readonly",
+        fetchMsFileList: "readonly",
         aria2AddUri: "readonly",
         loadConfig: "readonly",
         trackDownload: "readonly",

@@ -9,7 +9,7 @@
 - **签名 URL 自动放行** — 下载 URL 带一次性签名 token（如 ankiweb 的 `?t=eyJ...`）、阿里云 OSS 签名直链（`OSSAccessKeyId`/`Signature`），或来自已知签名直链站点（内置 `jiaoyanyun.com` / `speiyou.com` 域名，按 URL/Referrer 判断）时，直接走浏览器原生下载：此类签名 URL 在浏览器请求时即被消耗，或 CDN 会按请求特征返回不同内容（实测 aria2 下载拿到过损坏文件），可在设置页关闭
 - **磁力 / BT 下载** — 点击磁力链接（magnet:）自动转发给 aria2（原生支持，含 .torrent 种子文件）；可在设置页关闭，留给本地 BT 客户端
 - **右键发送** — 在链接、图片、视频上右键 →「用 Aria2 下载」一键发送
-- **Hugging Face 一键下载** — 在 Hugging Face 模型页面右键 →「📥 下载该模型所有文件到 Aria2」，自动获取完整文件树并批量发送
+- **模型批量下载** — 在 Hugging Face 或 ModelScope（modelscope.cn / modelscope.ai）模型页面右键 →「📥 下载该模型所有文件到 Aria2」，自动获取完整文件树并批量发送
 - **夸克网盘一键下载** — 在夸克网盘（pan.quark.cn）勾选文件后右键 →「📥 发送选中文件到 Aria2」，自动提取选中文件的下载直链并批量推送到 aria2
 - **智能回退** — aria2 不可用时自动回退到浏览器原生下载，不丢文件
 - **域名白名单** — 配置不拦截的域名，某些站点仍走浏览器下载
@@ -94,7 +94,7 @@ aria2c --conf-path=/path/to/aria2.conf
 1. 右键任意链接/图片/视频 →「用 Aria2 下载」发送任务
 2. 点击扩展工具栏图标 → 直接打开 AriaNg 管理面板
 3. 右键扩展图标 → 「📊 打开 AriaNg 管理面板」
-4. 右键 Hugging Face 模型页面 → 「📥 下载该模型所有文件到 Aria2」
+4. 右键 Hugging Face / ModelScope 模型页面 → 「📥 下载该模型所有文件到 Aria2」
 5. 右键扩展图标 →「选项」进入设置页
 
 ### 设置项
@@ -146,9 +146,10 @@ aria2-bridge/
 │   │   ├── rpc.js            # aria2 JSON-RPC 通信、文件名提取
 │   │   ├── removed.js        # 去重与已删除任务记忆
 │   │   ├── hf.js             # Hugging Face 一键下载
+│   │   ├── modelscope.js      # ModelScope 一键下载（modelscope.cn / .ai）
 │   │   ├── intercept.js      # 下载拦截（onCreated 兜底）
 │   │   └── context-menu.js   # 右键菜单与 AriaNg 入口
-│   ├── content.js            # Content Script — 页面点击拦截、HF 模型 ID 提取
+│   ├── content.js            # Content Script — 页面点击拦截、模型仓库信息提取
 │   ├── options.html          # 设置页
 │   ├── options.js            # 设置页逻辑
 │   ├── _locales/             # 多语言资源
@@ -209,7 +210,7 @@ aria2-bridge/
 - 带一次性签名 token、OSS 签名直链或命中内置签名直链站点（如 ankiweb、jiaoyanyun 的 jiaoyanyun.com/speiyou.com 域名）的下载直接走浏览器原生下载，不会进入 aria2——此类签名 URL 在浏览器请求时即被消耗，或 CDN 会按请求特征返回不同内容（实测 aria2 拿到过损坏文件，也出现过点击落空误判失败）。如确需转发，可在设置页关闭「跳过签名 URL 下载」
 - 兜底拦截命中去重/黑名单/队列查重时保留浏览器原生下载，不会静默丢弃（点击永不落空）
 - 拦截下载时会在点击位置弹出 Toast 提示，同时工具栏 Badge 会短暂闪烁
-- Hugging Face 下载会跳过 `.gitattributes`、`README.md` 等元数据文件，只下载模型文件
+- Hugging Face / ModelScope 批量下载会跳过 `.gitattributes`、`README.md` 等元数据文件，只下载模型文件（ModelScope 的模型文件会保存到 `模型名/` 子目录）
 - 批量下载时工具栏 Badge 会显示文件总数，完成后闪烁 ✓
 
 ## 测试
@@ -240,7 +241,7 @@ npm run format:check # Prettier 检查
 - **回退**：aria2 不可用（error/500）时自动回退浏览器原生下载（点击拦截 + onCreated 两条路径）
 - **onCreated 兜底**：JS 触发下载取消并转发、30s 去重、已删除任务防复活（本地记忆 + tellStopped 实时查询）、SPA 场景 Content-Disposition 中文文件名、一次性 token（JWT 形状）跳过、去重/黑名单/队列命中时保留浏览器下载
 - **右键菜单**：菜单创建、语言切换实时更新标题
-- **Hugging Face**：文件树获取、元数据过滤、URL 编码、失败处理
+- **模型批量下载**：Hugging Face / ModelScope（cn + ai）文件树获取、元数据过滤、URL 编码、失败处理
 - **下载完成通知**：转发任务跟踪（storage.session 持久化）、tellStatus 轮询（complete/error/removed）、24h 超时清理、开关关闭不轮询、点击通知打开 AriaNg
 - **设置页**：默认值回显、自动保存、字段格式化、enabled → Badge OFF、语言切换
 - **AriaNg**：buildAriaNgUrl（secret → URL-safe base64 hash 路由）、页面渲染、aria-ng-fix.js 生效

@@ -21,7 +21,7 @@ test.describe("右键菜单", () => {
       .toBe(true);
     const openErr = await check("aria2-bridge-open-ariang");
     expect(openErr).toMatch(/duplicate/i);
-    const hfErr = await check("aria2-bridge-hf-download");
+    const hfErr = await check("aria2-bridge-model-download");
     expect(hfErr).toMatch(/duplicate/i);
     const quarkErr = await check("aria2-bridge-quark-download");
     expect(quarkErr).toMatch(/duplicate/i);

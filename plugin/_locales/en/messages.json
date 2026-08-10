@@ -4,7 +4,7 @@
     "description": "Extension name"
   },
   "extDescription": {
-    "message": "Lightweight download interceptor. Automatically redirects browser downloads to local aria2 RPC, with right-click send and HuggingFace batch download.",
+    "message": "Lightweight download interceptor. Automatically redirects browser downloads to local aria2 RPC, with right-click send and HuggingFace / ModelScope model batch download.",
     "description": "Extension description shown in Chrome extensions page"
   },
   "extDefaultTitle": {
@@ -19,7 +19,7 @@
     "message": "Open AriaNg Dashboard",
     "description": "Context menu item: open AriaNg management panel"
   },
-  "menuHfDownload": {
+  "menuModelDownload": {
     "message": "Download all model files to Aria2",
     "description": "Context menu item: batch download from HuggingFace model page"
   },
@@ -31,16 +31,16 @@
     "message": "Fell back to browser",
     "description": "Toast shown when aria2 is unavailable and download falls back to browser"
   },
-  "notifHfModelIdFail": {
+  "notifModelIdFail": {
     "message": "Cannot identify model ID. Please make sure the page is fully loaded.",
     "description": "Notification when HF model ID extraction fails"
   },
-  "notifHfNoFiles": {
+  "notifNoFiles": {
     "message": "No downloadable files found.",
     "description": "Notification when no downloadable files are found on HF"
   },
-  "notifHfError": {
-    "message": "Failed to fetch HF file list. Please refresh and try again.",
+  "notifFileListError": {
+    "message": "Failed to fetch model file list. Please refresh and try again.",
     "description": "Notification when HF API call fails"
   },
   "notifSentTitle": {
@@ -99,7 +99,7 @@
     "message": "Send a system notification when a forwarded download completes or fails",
     "description": "Setting hint: download complete notification"
   },
-  "notifHfSuccess": {
+  "notifModelSuccess": {
     "message": "$count$ files added to aria2",
     "description": "Notification after successful HF batch download",
     "placeholders": {
@@ -109,7 +109,7 @@
       }
     }
   },
-  "notifHfPartial": {
+  "notifModelPartial": {
     "message": "$success$ succeeded, $failed$ failed",
     "description": "Notification when some HF files failed",
     "placeholders": {
